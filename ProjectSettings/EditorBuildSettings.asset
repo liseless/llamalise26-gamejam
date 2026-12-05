@@ -17,6 +17,36 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/EarthCombat.unity
     guid: aa0cfcdee153d7d479eb9749b3223720
+  - enabled: 1
+    path: Assets/Scenes/EarthDialogue2.unity
+    guid: 25f0b6a4bf508a147af6ef361de628bf
+  - enabled: 1
+    path: Assets/Scenes/Water/WaterDialogue1.unity
+    guid: eb4bf1aa2c3fda24d838784d27977e26
+  - enabled: 1
+    path: Assets/Scenes/Water/WaterCombat.unity
+    guid: 8c93feb0637fe8a4b916dd7baed0630b
+  - enabled: 1
+    path: Assets/Scenes/Water/WaterDialogue2.unity
+    guid: df3c3aac774077d448d844697acd93a2
+  - enabled: 1
+    path: Assets/Scenes/Fire/FireDialogue1.unity
+    guid: d5f862dc28dfb3b4ca885b7d11c4a087
+  - enabled: 1
+    path: Assets/Scenes/Fire/FireCombat.unity
+    guid: d49af2f272111a846b8393cec9e8a27c
+  - enabled: 1
+    path: Assets/Scenes/Fire/FireDialogue2.unity
+    guid: a54a0eb2c365ed043bfd45143f8c9261
+  - enabled: 1
+    path: Assets/Scenes/Wind/WindDialogue1.unity
+    guid: 96409bc03744dec4a8fa4f51daebbc5b
+  - enabled: 1
+    path: Assets/Scenes/Wind/WindCombat.unity
+    guid: c2ab1afb38531244eae88eaba1dbf0e3
+  - enabled: 1
+    path: Assets/Scenes/Wind/WindDialogue2.unity
+    guid: f6be71a01204346498798daa6159303f
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
