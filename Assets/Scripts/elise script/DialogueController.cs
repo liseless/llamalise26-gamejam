@@ -15,6 +15,12 @@ public class DialogueController : MonoBehaviour
     [SerializeField] private string[] lines;
     [SerializeField] private float typingSpeed = 0.03f;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource musicSource;
+    [SerializeField] private AudioSource sfxSource;
+    [SerializeField] private AudioClip defaultLineSfx;
+    [SerializeField] private AudioClip[] perLineSfx;
+
     [Header("Next Scene")]
     [SerializeField] private string nextSceneName = "GameScene";
 
@@ -24,6 +30,11 @@ public class DialogueController : MonoBehaviour
 
     private void Start()
     {
+        if (musicSource != null && !musicSource.isPlaying)
+        {
+            musicSource.Play();
+        }
+
         if (continueButton != null)
         {
             continueButton.onClick.AddListener(OnContinuePressed);
@@ -43,7 +54,6 @@ public class DialogueController : MonoBehaviour
     {
         if (isTyping)
         {
-            // Finish rolling out the current line immediately
             if (typingCoroutine != null)
             {
                 StopCoroutine(typingCoroutine);
@@ -53,7 +63,6 @@ public class DialogueController : MonoBehaviour
         }
         else
         {
-            // Move to the next line, or load the next scene if finished
             currentLineIndex++;
             if (currentLineIndex < lines.Length)
             {
@@ -69,11 +78,37 @@ public class DialogueController : MonoBehaviour
     private void StartLine(int index)
     {
         currentLineIndex = index;
+        PlayLineSound(index);
+
         if (typingCoroutine != null)
         {
             StopCoroutine(typingCoroutine);
         }
         typingCoroutine = StartCoroutine(TypeLine(lines[currentLineIndex]));
+    }
+
+    private void PlayLineSound(int index)
+    {
+        if (sfxSource == null)
+        {
+            return;
+        }
+
+        AudioClip clipToPlay = null;
+
+        if (perLineSfx != null && index < perLineSfx.Length && perLineSfx[index] != null)
+        {
+            clipToPlay = perLineSfx[index];
+        }
+        else
+        {
+            clipToPlay = defaultLineSfx;
+        }
+
+        if (clipToPlay != null)
+        {
+            sfxSource.PlayOneShot(clipToPlay);
+        }
     }
 
     private IEnumerator TypeLine(string line)
