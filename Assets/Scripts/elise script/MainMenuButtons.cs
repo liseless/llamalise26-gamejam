@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 public class MainMenuB : MonoBehaviour
 {
     [Header("Scene Settings")]
-    [SerializeField] private string gameplaySceneName = "EarthDialog1";
+    [SerializeField] private string gameplaySceneName = "Map";
 
     [Header("Optional Panels")]
     [SerializeField] private GameObject optionsPanel;
