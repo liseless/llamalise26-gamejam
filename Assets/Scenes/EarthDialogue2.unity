@@ -291,10 +291,10 @@ MonoBehaviour:
   dialogueText: {fileID: 1590470248}
   continueButton: {fileID: 56395015}
   lines:
-  - I have been defeated!!!
-  - until next time brave adventurer...
+  - By Golly! You do know how to pack a good punch!
+  - Good luck, in your travels, you will go far I have a hunch...
   typingSpeed: 0.03
-  nextSceneName: WaterDialogue1
+  nextSceneName: Map
 --- !u!1 &134341705
 GameObject:
   m_ObjectHideFlags: 0

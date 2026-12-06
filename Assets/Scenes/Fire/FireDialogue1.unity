@@ -718,9 +718,8 @@ MonoBehaviour:
   dialogueText: {fileID: 1695357677}
   continueButton: {fileID: 1248594747}
   lines:
-  - Hello i am a mole
-  - solve my riddles 3
-  - if you can beat me in a card game, i will set you free!
+  - '*metallic grunting noises*'
+  - '*more aggressive metallic grunting noises*'
   typingSpeed: 0.03
   nextSceneName: FireCombat
 --- !u!1 &1248594746
