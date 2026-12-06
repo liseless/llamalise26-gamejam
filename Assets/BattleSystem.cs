@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using UnityEngine.SceneManagement;
 
 public enum BattleState { START, PLAYERTURN, ENEMYTURN, PLAYERWON, PLAYERLOST }
 
@@ -37,6 +38,10 @@ public class BattleSystem : MonoBehaviour
     public TMP_Text playerShieldText;
     public TMP_Text enemyShieldText;
     public float maxShieldBar = 20f; // Adjust in Inspector if shields get bigger
+    [Header("End of Battle")]
+    public string nextSceneName = ""; // Exact scene name, or leave blank to load the next scene in Build Profiles
+    public float nextSceneDelay = 1.5f; // Short pause so the player sees 0 HP before switching
+    public GameObject restartButton;
 
     // Remembers which of the 5 hand slots are currently selected
     private bool[] selectedSlots = new bool[5];
@@ -61,10 +66,11 @@ public class BattleSystem : MonoBehaviour
 
     void SetupBattle()
     {
-        
-        
-            // Give the player 5 random cards
-            for (int i = 0; i < 5; i++)
+        if (restartButton != null)
+            restartButton.SetActive(false);
+
+        // Give the player 5 random cards
+        for (int i = 0; i < 5; i++)
             {
                 Card newCard = CreateRandomCard();
                 playerHand.Add(newCard);
@@ -169,8 +175,17 @@ public class BattleSystem : MonoBehaviour
 
         Debug.Log("Player dealt " + damage + " HP damage! Enemy HP: " + enemyHealth);
 
+        
         playerTable.Clear();
         UpdateUI();
+
+        if (enemyHealth <= 0)
+        {
+            EndBattle();
+            return;
+        }
+
+       
         EnemyTurn();
     }
 
@@ -409,12 +424,45 @@ public class BattleSystem : MonoBehaviour
 
     void EndBattle()
     {
-        Debug.Log("Game Over: " + state);
-        // Show win or loss screen here
-    
-            UpdateUI(); // <-- 2. ADD IT HERE
+        UpdateUI();
+
+        if (enemyHealth <= 0)
+        {
+            Debug.Log("Victory! Loading next scene...");
+            Invoke(nameof(LoadNextScene), nextSceneDelay);
+        }
+        else if (playerHealth <= 0)
+        {
+            Debug.Log("Defeat! Showing restart button.");
+            if (restartButton != null)
+                restartButton.SetActive(true);
         }
     }
+
+    public void LoadNextScene()
+    {
+        if (!string.IsNullOrEmpty(nextSceneName))
+        {
+            SceneManager.LoadScene(nextSceneName);
+            return;
+        }
+
+        int nextIndex = SceneManager.GetActiveScene().buildIndex + 1;
+        if (nextIndex < SceneManager.sceneCountInBuildSettings)
+        {
+            SceneManager.LoadScene(nextIndex);
+        }
+        else
+        {
+            Debug.LogWarning("No next scene in Build Profiles Scene List!");
+        }
+    }
+
+    public void RestartScene()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+}
 
 
 
