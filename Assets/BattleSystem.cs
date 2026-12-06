@@ -42,7 +42,17 @@ public class BattleSystem : MonoBehaviour
     public string nextSceneName = ""; // Exact scene name, or leave blank to load the next scene in Build Profiles
     public float nextSceneDelay = 1.5f; // Short pause so the player sees 0 HP before switching
     public GameObject restartButton;
+    [Header("Card Art")]
+    public Sprite fireAttackSprite;
+    public Sprite earthAttackSprite;
+    public Sprite waterAttackSprite;
+    public Sprite airAttackSprite;
 
+    public Sprite fireDefenceSprite;
+    public Sprite earthDefenceSprite;
+    public Sprite waterDefenceSprite;
+    public Sprite airDefenceSprite;
+    public bool hideCardText = true;
     // Remembers which of the 5 hand slots are currently selected
     private bool[] selectedSlots = new bool[5];
 
@@ -133,12 +143,25 @@ public class BattleSystem : MonoBehaviour
         }
 
         state = BattleState.PLAYERTURN;
+
         Debug.Log("Player's turn! Waiting for card selection...");
 
         // Show/enable card selection buttons here, then STOP and wait for input
         UpdateUI();
-    }
 
+    }
+    Sprite GetCardSprite(Card card)
+    {
+        bool isAttack = (card.thisCardMode == CardMode.ATTACK);
+        switch (card.thisCardType)
+        {
+            case CardType.FIRE: return isAttack ? fireAttackSprite : fireDefenceSprite;
+            case CardType.EARTH: return isAttack ? earthAttackSprite : earthDefenceSprite;
+            case CardType.WATER: return isAttack ? waterAttackSprite : waterDefenceSprite;
+            case CardType.AIR: return isAttack ? airAttackSprite : airDefenceSprite;
+            default: return null;
+        }
+    }
     // Connect this method to your UI "Submit / End Turn" button in Unity
     // Connect this method to your UI "Submit / End Turn" button in Unity
     // Connect your 5 card buttons to this in Unity, passing 0, 1, 2, 3, or 4
@@ -191,14 +214,12 @@ public class BattleSystem : MonoBehaviour
 
     void UpdateUI()
     {
-        // Update HP text
         if (playerHpText != null)
             playerHpText.text = "Player HP: " + Mathf.Max(0, playerHealth);
 
         if (enemyHpText != null)
             enemyHpText.text = enemyElement + " Enemy HP: " + Mathf.Max(0, enemyHealth);
 
-        // Update Shield bars (total active block)
         if (playerShieldBar != null)
         {
             playerShieldBar.maxValue = maxShieldBar;
@@ -211,31 +232,49 @@ public class BattleSystem : MonoBehaviour
             enemyShieldBar.value = GetTotalShield(enemyDefence);
         }
 
-        // Update Shield text (elemental breakdown)
         if (playerShieldText != null)
             playerShieldText.text = FormatShieldText(playerDefence);
 
         if (enemyShieldText != null)
             enemyShieldText.text = FormatShieldText(enemyDefence);
 
-        // Update the 5 card buttons
         for (int i = 0; i < cardButtons.Length; i++)
         {
-            if (i >= playerHand.Count) continue;
+            if (i >= playerHand.Count || cardButtons[i] == null) continue;
 
             Card card = playerHand[i];
 
-            TMP_Text buttonText = cardButtons[i].GetComponentInChildren<TMP_Text>();
-            string status = selectedSlots[i] ? "\n[SELECTED]" : "";
-            buttonText.text = card.thisCardType + "\n" + card.thisCardMode + " (" + card.modeAmount + ")" + status;
-
             Image buttonImage = cardButtons[i].GetComponent<Image>();
-            Color baseColor = GetElementColor(card.thisCardType);
-            if (selectedSlots[i])
+            if (buttonImage != null)
             {
-                baseColor = Color.Lerp(baseColor, Color.black, 0.35f);
+                Sprite cardSprite = GetCardSprite(card);
+                if (cardSprite != null)
+                {
+                    buttonImage.sprite = cardSprite;
+                    buttonImage.preserveAspect = true;
+                }
+
+                Color baseColor = (cardSprite != null) ? Color.white : GetElementColor(card.thisCardType);
+                if (selectedSlots[i])
+                {
+                    baseColor = Color.Lerp(baseColor, Color.black, 0.35f);
+                }
+                buttonImage.color = baseColor;
             }
-            buttonImage.color = baseColor;
+
+            TMP_Text buttonText = cardButtons[i].GetComponentInChildren<TMP_Text>();
+            if (buttonText != null)
+            {
+                if (hideCardText)
+                {
+                    buttonText.text = "";
+                }
+                else
+                {
+                    string status = selectedSlots[i] ? "\n[SELECTED]" : "";
+                    buttonText.text = card.thisCardType + "\n" + card.thisCardMode + " (" + card.modeAmount + ")" + status;
+                }
+            }
         }
     }
 
