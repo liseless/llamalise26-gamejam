@@ -1,11 +1,25 @@
 using UnityEngine;
 
-public class Card : MonoBehaviour
-{
+
     public enum CardType { FIRE, EARTH, WATER, AIR }
     public enum CardMode { ATTACK, DEFENCE}
+    [System.Serializable] // Lets Unity show Card fields inside the Inspector if needed
+    public class Card
+    {
+        public CardType thisCardType;
+        public CardMode thisCardMode;
+        public int modeAmount;
 
-    
+        // Constructor: lets you create a card in code with new Card(...)
+        public Card(CardType type, CardMode mode, int amount)
+        {
+            thisCardType = type;
+            thisCardMode = mode;
+            modeAmount = amount;
+        }
+    }
+
+    /*
     public int[,] modeTruth= { 
         ///                Row 1 F, E, W, A  
                                { 1, 2, 3, 4 }, //F
@@ -71,4 +85,4 @@ public class Card : MonoBehaviour
     {
         
     }
-}
+}*/
