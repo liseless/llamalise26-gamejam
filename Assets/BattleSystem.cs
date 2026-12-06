@@ -1,6 +1,8 @@
 using Unity.VisualScripting;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 
 public enum BattleState { START, PLAYERTURN, ENEMYTURN, PLAYERWON, PLAYERLOST }
 
@@ -11,6 +13,10 @@ public class BattleSystem : MonoBehaviour
     // Stats (edit starting values in the Unity Inspector)
     public int playerHealth = 30;
     public int enemyHealth = 30;
+    public CardType enemyElement = CardType.EARTH;
+
+    [Range(0f, 1f)]
+    public float enemyBiasChance = 0.6f;
 
     // Cards currently held or placed on the table
     public List<Card> playerHand = new List<Card>();
@@ -20,6 +26,20 @@ public class BattleSystem : MonoBehaviour
     // Index matches CardType: 0 = Fire, 1 = Earth, 2 = Water, 3 = Air
     private float[] playerDefence = new float[4];
     private float[] enemyDefence = new float[4];
+    // UI references (dragged in via the Unity Inspector)
+    public Button[] cardButtons;
+    public TMP_Text playerHpText;
+    public TMP_Text enemyHpText;
+
+    // Shield UI references
+    public Slider playerShieldBar;
+    public Slider enemyShieldBar;
+    public TMP_Text playerShieldText;
+    public TMP_Text enemyShieldText;
+    public float maxShieldBar = 20f; // Adjust in Inspector if shields get bigger
+
+    // Remembers which of the 5 hand slots are currently selected
+    private bool[] selectedSlots = new bool[5];
 
     // Row = Attacking element, Column = Defending element
     // Order matches CardType: 0 = Fire, 1 = Earth, 2 = Water, 3 = Air
@@ -54,7 +74,7 @@ public class BattleSystem : MonoBehaviour
             // Give the enemy 5 random cards
             for (int i = 0; i < 5; i++)
             {
-                Card newCard = CreateRandomCard();
+                Card newCard = CreateEnemyCard();
                 enemyHand.Add(newCard);
 
                 Debug.Log("Enemy Card " + (i + 1) + ": " + newCard.thisCardType + " " + newCard.thisCardMode + " (" + newCard.modeAmount + ")");
@@ -62,7 +82,8 @@ public class BattleSystem : MonoBehaviour
             }
 
             StartPlayerTurn();
-        }
+        
+    }
 
         Card CreateRandomCard()
         {
@@ -72,27 +93,76 @@ public class BattleSystem : MonoBehaviour
 
             return new Card(randomType, randomMode, amount);
         }
+    Card CreateEnemyCard()
+    {
+        CardType chosenType;
 
-        
+        if (Random.Range(0f, 1f) < enemyBiasChance)
+        {
+            chosenType = enemyElement;
+        }
+        else
+        {
+            // Keep rolling until we get one of the other 3 elements
+            do
+            {
+                chosenType = (CardType)Random.Range(0, 4);
+            } while (chosenType == enemyElement);
+        }
+
+        CardMode randomMode = (CardMode)Random.Range(0, 2);
+        int amount = 5;
+
+        return new Card(chosenType, randomMode, amount);
+    }
+
+
     void StartPlayerTurn()
     {
         if (CheckGameEnded())
         {
             EndBattle();
             return; // Stops the method here so the turn doesn't run
+
         }
 
         state = BattleState.PLAYERTURN;
         Debug.Log("Player's turn! Waiting for card selection...");
-        
+
         // Show/enable card selection buttons here, then STOP and wait for input
+        UpdateUI();
     }
 
     // Connect this method to your UI "Submit / End Turn" button in Unity
     // Connect this method to your UI "Submit / End Turn" button in Unity
+    // Connect your 5 card buttons to this in Unity, passing 0, 1, 2, 3, or 4
+    public void OnCardClicked(int slotIndex)
+    {
+        if (state != BattleState.PLAYERTURN) return;
+        if (slotIndex < 0 || slotIndex >= playerHand.Count) return;
+
+        // Flip between selected and unselected (so you can undo a misclick)
+        selectedSlots[slotIndex] = !selectedSlots[slotIndex];
+        UpdateUI();
+    }
+
+    // Connect your Submit Button to this in Unity
     public void OnSubmitHand()
     {
         if (state != BattleState.PLAYERTURN) return;
+
+        playerTable.Clear();
+
+        // Move every selected card to the table and draw a new one in its place
+        for (int i = 0; i < playerHand.Count; i++)
+        {
+            if (selectedSlots[i])
+            {
+                playerTable.Add(playerHand[i]);
+                playerHand[i] = CreateRandomCard();
+                selectedSlots[i] = false;
+            }
+        }
 
         int damage = ResolveHand(playerTable, enemyDefence, playerDefence);
         enemyHealth -= damage;
@@ -100,9 +170,96 @@ public class BattleSystem : MonoBehaviour
         Debug.Log("Player dealt " + damage + " HP damage! Enemy HP: " + enemyHealth);
 
         playerTable.Clear();
+        UpdateUI();
         EnemyTurn();
     }
 
+    void UpdateUI()
+    {
+        // Update HP text
+        if (playerHpText != null)
+            playerHpText.text = "Player HP: " + Mathf.Max(0, playerHealth);
+
+        if (enemyHpText != null)
+            enemyHpText.text = enemyElement + " Enemy HP: " + Mathf.Max(0, enemyHealth);
+
+        // Update Shield bars (total active block)
+        if (playerShieldBar != null)
+        {
+            playerShieldBar.maxValue = maxShieldBar;
+            playerShieldBar.value = GetTotalShield(playerDefence);
+        }
+
+        if (enemyShieldBar != null)
+        {
+            enemyShieldBar.maxValue = maxShieldBar;
+            enemyShieldBar.value = GetTotalShield(enemyDefence);
+        }
+
+        // Update Shield text (elemental breakdown)
+        if (playerShieldText != null)
+            playerShieldText.text = FormatShieldText(playerDefence);
+
+        if (enemyShieldText != null)
+            enemyShieldText.text = FormatShieldText(enemyDefence);
+
+        // Update the 5 card buttons
+        for (int i = 0; i < cardButtons.Length; i++)
+        {
+            if (i >= playerHand.Count) continue;
+
+            Card card = playerHand[i];
+
+            TMP_Text buttonText = cardButtons[i].GetComponentInChildren<TMP_Text>();
+            string status = selectedSlots[i] ? "\n[SELECTED]" : "";
+            buttonText.text = card.thisCardType + "\n" + card.thisCardMode + " (" + card.modeAmount + ")" + status;
+
+            Image buttonImage = cardButtons[i].GetComponent<Image>();
+            Color baseColor = GetElementColor(card.thisCardType);
+            if (selectedSlots[i])
+            {
+                baseColor = Color.Lerp(baseColor, Color.black, 0.35f);
+            }
+            buttonImage.color = baseColor;
+        }
+    }
+
+    float GetTotalShield(float[] defence)
+    {
+        float total = 0f;
+        for (int i = 0; i < 4; i++)
+        {
+            total += defence[i];
+        }
+        return total;
+    }
+
+    string FormatShieldText(float[] defence)
+    {
+        string result = "";
+        for (int i = 0; i < 4; i++)
+        {
+            int rounded = Mathf.RoundToInt(defence[i]);
+            if (rounded > 0)
+            {
+                if (result != "") result += " | ";
+                result += (CardType)i + ": " + rounded;
+            }
+        }
+        return result == "" ? "Shield: None" : "Shield: " + result;
+    }
+
+    Color GetElementColor(CardType type)
+    {
+        switch (type)
+        {
+            case CardType.FIRE: return new Color(1f, 0.45f, 0.45f); // Soft red
+            case CardType.EARTH: return new Color(0.65f, 0.85f, 0.5f); // Earthy green
+            case CardType.WATER: return new Color(0.45f, 0.75f, 1f); // Soft blue
+            case CardType.AIR: return new Color(0.9f, 0.95f, 1f);  // Light grey-blue
+            default: return Color.white;
+        }
+    }
     void EnemyTurn()
     {
         if (CheckGameEnded())
@@ -112,13 +269,36 @@ public class BattleSystem : MonoBehaviour
         }
 
         state = BattleState.ENEMYTURN;
-        Debug.Log("Enemy's turn!");
+        Debug.Log("--- Enemy's turn! ---");
 
-        // 1. Pick random cards from enemyHand
-        // 2. Calculate enemy attacks vs player defence
-        // 3. Subtract remaining damage from playerHealth
-        // 4. Save enemy defence for the player's next turn
+        // 1. Pick random cards from enemyHand and move them to the table
+        List<Card> enemyTable = new List<Card>();
+        int cardsToPlay = Random.Range(2, 4); // Change this number to adjust how many cards the enemy plays
 
+        for (int i = 0; i < cardsToPlay && enemyHand.Count > 0; i++)
+        {
+            int randomIndex = Random.Range(0, enemyHand.Count);
+            Card chosenCard = enemyHand[randomIndex];
+
+            enemyTable.Add(chosenCard);
+            enemyHand.RemoveAt(randomIndex); // Stops the enemy picking the same card twice
+
+            Debug.Log("Enemy plays: " + chosenCard.thisCardType + " " + chosenCard.thisCardMode + " (" + chosenCard.modeAmount + ")");
+        }
+
+        // 2. Run the combat math (notice playerDefence and enemyDefence are swapped!)
+        int damage = ResolveHand(enemyTable, playerDefence, enemyDefence);
+        playerHealth -= damage;
+
+        Debug.Log("Enemy dealt " + damage + " HP damage! Player HP: " + playerHealth);
+
+        // 3. Refill the enemy's hand back up to 5 cards for its next turn
+        while (enemyHand.Count < 5)
+        {
+            enemyHand.Add(CreateEnemyCard());
+        }
+
+        // 4. Pass the turn back (StartPlayerTurn will check if playerHealth hit 0)
         StartPlayerTurn();
     }
 
@@ -231,8 +411,11 @@ public class BattleSystem : MonoBehaviour
     {
         Debug.Log("Game Over: " + state);
         // Show win or loss screen here
+    
+            UpdateUI(); // <-- 2. ADD IT HERE
+        }
     }
-}
+
 
 
 
